@@ -26,15 +26,25 @@ export class Lobby {
     if (url.pathname === "/connect") {
       if (peers.length >= 300) return fail(503);
       const {0:client,1:socket} = new WebSocketPair();
-      this.ctx.acceptWebSocket(socket);
+      const signals=url.searchParams.get("signals")==="1";
+      this.ctx.acceptWebSocket(socket,signals?["signals"]:[]);
       socket.serializeAttachment({id:crypto.randomUUID(), named:url.searchParams.get("v")==="2", page:url.searchParams.get("page")?.slice(0,120) || "/", messages:[], last:0});
+      if(signals)socket.send(JSON.stringify({type:"presence",until:this.operatorUntil||0}));
       return new Response(null,{status:101,webSocket:client});
     }
-    if (req.method === "GET") return Response.json(peers.map(s=>s.deserializeAttachment()),{headers:{"Cache-Control":"no-store"}});
+    if (req.method === "GET") {
+      this.operatorUntil=Date.now()+15000;
+      for(const s of this.ctx.getWebSockets("signals")) if(s.readyState===1)s.send(JSON.stringify({type:"presence",until:this.operatorUntil}));
+      return Response.json(peers.map(s=>s.deserializeAttachment()),{headers:{"Cache-Control":"no-store"}});
+    }
     if (Number(req.headers.get("Content-Length")) > 8192) return fail(413);
     const data = await req.json().catch(()=>null);
     const peer = peers.find(s=>s.deserializeAttachment().id === data?.id);
     if (!peer) return fail(410);
+    if(data.type==="typing"){
+      if(this.ctx.getTags(peer).includes("signals"))peer.send(JSON.stringify({type:"typing",until:Date.now()+4000}));
+      return Response.json({ok:true});
+    }
     return this.message(peer,"JB Bo",data.text) ? Response.json({ok:true}) : fail(400);
   }
   message(s,from,input,name) {
@@ -101,6 +111,10 @@ export class Lobby {
       let wait=Math.min(3600000,60000*2**Math.min(job.attempt,6));
       try {
       const consoleUrl="https://jbbo-pet-chat.expose-pinas.workers.dev/admin";
+      if(this.env.CHAT_MAIL && this.env.CHAT_MAIL_FROM){
+        await this.env.CHAT_MAIL.send({from:this.env.CHAT_MAIL_FROM,to:"jbo11.usa@gmail.com",subject:"New visitor chat on JB Bo",text:[job.name,job.firstMessage,"Reply: "+consoleUrl,"Session: "+job.id.slice(0,8)].join("\n\n")});
+        await store.delete(key);console.info("Cloudflare chat mail accepted");continue;
+      }
       const response=await fetch("https://formsubmit.co/ajax/jbo11.usa@gmail.com",{
         method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Referer:consoleUrl},
         body:JSON.stringify({_subject:"New visitor chat on JB Bo",_captcha:"false",Name:job.name,"First message":job.firstMessage,"Reply in operator console":consoleUrl,"Visitor session":job.id.slice(0,8)}),

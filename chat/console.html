@@ -10,4 +10,6 @@ async function refresh(){const key=token;const result=await api();if(key!==token
 el("login").onsubmit=async e=>{e.preventDefault();token=el("key").value;try{await refresh();el("key").value="";el("login").hidden=true;el("panel").hidden=false;clearInterval(timer);timer=setInterval(()=>refresh().catch(e=>el("statusLine").textContent=e.message),3000)}catch(e){el("statusLine").textContent=e.message}};
 el("people").onchange=()=>{el("draft").value="";render()};el("logout").onclick=()=>location.reload();
 el("compose").onsubmit=async e=>{e.preventDefault();const id=el("people").value;if(!id)return;try{await api({id,text:el("draft").value});el("draft").value="";await refresh()}catch(e){el("statusLine").textContent=e.message}};
+let typingAt=0;
+el("draft").addEventListener("input",()=>{const id=el("people").value;if(id&&el("draft").value.trim()&&Date.now()-typingAt>900){typingAt=Date.now();api({type:"typing",id}).catch(()=>{})}});
 </script></html>

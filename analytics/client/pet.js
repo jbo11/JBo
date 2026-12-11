@@ -14,17 +14,24 @@
   @media(prefers-reduced-motion:reduce){#pet{transform:none;transition:none}.eyes,.gaze,.grin{animation:none}}
   article{width:min(320px,calc(100vw - 32px));max-height:60dvh;overflow:auto;margin-bottom:8px;padding:14px;background:#fff;border:1px solid #c5ceb9;border-radius:8px;box-shadow:0 6px 24px #0003}
   header,footer,form{display:flex;align-items:center;gap:8px}header{justify-content:space-between}button:not(#pet){border:0;background:#e8efdf;color:#23321c;padding:8px;border-radius:4px}#log{max-height:24dvh;overflow:auto;overflow-wrap:anywhere}p{margin:10px 0;white-space:pre-wrap}a{color:#375728}input{min-width:0;width:100%;padding:7px}form,footer{margin-top:8px}small{display:block;color:#56614f}
+  article{width:min(350px,calc(100vw - 32px));border:1px solid #c8d3ce;border-radius:8px;padding:18px;box-shadow:0 12px 42px #121c2638;background:#fafcfb}header{margin:-18px -18px 14px;padding:14px 18px;background:#243733;color:white}header strong{font-size:18px}header #hide{color:white;background:transparent;font-size:22px;padding:0 6px}#state{display:block;color:#cbdad6;font-size:12px}label{font-size:12px;font-weight:600;color:#505e58}input{border:1px solid #bdcbc3;background:white;border-radius:5px;padding:9px 10px;color:#202923}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #34816f;outline-offset:2px}#log{display:flex;flex-direction:column;gap:6px}#log:not(:empty){margin:12px 0}#log p{align-self:flex-start;margin:0;padding:8px 12px;background:#e3eee9;border-radius:8px;max-width:90%}#log p.mine{align-self:flex-end;background:#324b53;color:white}form button{background:#285e50!important;color:white!important}form button:disabled{opacity:.55}footer{justify-content:flex-end;font-size:13px}#activity{margin-top:8px}#activity:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#548c78;animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.25}}
+  #pet{width:57px;height:103px;overflow:visible;border:none;background:transparent;box-shadow:none;filter:drop-shadow(0 2px 2px #1116)}@media(prefers-reduced-motion:reduce){#activity:not(:empty)::before{animation:none}}
   </style>
-  <article hidden aria-label="Visitor chat"><header><strong>JB Bo</strong><button id="hide">Dismiss</button></header><small id="state"></small><label for="visitor-name">Your name (optional)</label><input id="visitor-name" maxlength="48" autocomplete="given-name" placeholder="First name or nickname"><div id="log" role="log" aria-live="polite"></div><form><input maxlength="360" aria-label="Your message" placeholder="Your message" required><button>Send</button></form><footer><a id="email">Email JB</a></footer></article>
-  <button id="pet" aria-label="Open chat with JB Bo" aria-expanded="false" title="Chat with JB Bo"><svg viewBox="0 0 48 48" shape-rendering="crispEdges" aria-hidden="true">
-  <path fill="#39483f" d="M0 0h48v48H0z"/><path fill="#20232a" d="M3 48v-6h5v-3h9v-4h14v4h9v3h5v6z"/><path fill="#955e46" d="M18 32h13v8l-6 5-7-5z"/>
+  <article hidden aria-label="Visitor chat"><header><div><strong>JB Bo</strong><small id="state"></small></div><button id="hide" aria-label="Dismiss chat" title="Dismiss chat">&times;</button></header><label for="visitor-name">Your name (optional)</label><input id="visitor-name" maxlength="48" autocomplete="given-name" placeholder="First name or nickname"><div id="log" role="log" aria-live="polite"></div><small id="activity" role="status"></small><form><input maxlength="360" aria-label="Your message" placeholder="Your message" required><button>Send</button></form><footer><a id="email">Email JB</a></footer></article>
+  <button id="pet" aria-label="Open chat with JB Bo" aria-expanded="false" title="Chat with JB Bo"><svg viewBox="0 0 48 96" shape-rendering="crispEdges" aria-hidden="true">
+  <path fill="#161922" d="M11 55h26l-2 32-9 1-2-24-2 24-9 1z"/><path fill="#32343a" d="m14 59 7 1-4 24h-2zm13 0h6l-2 23h-2z"/>
+  <path fill="#eceae2" stroke="#5b6270" d="m13 87 9-1-1 7H9v-3zm13 0 9-1 5 5v2H27z"/>
+  <path fill="#3c506c" stroke="#253244" d="m14 28 8-3h6l9 4 6 20-5 7-4-2 2 6-25 1 1-7-4 2-5-6 5-17z"/>
+  <path fill="#e3eced" d="m19 29 5 3 5-4 1 33-12-1z"/><path fill="#ce733a" d="m20 35 4-2 2 4-5 2zm5 12 4 1-1 5-4-2zm-6 9 3-2 2 3-4 2z"/><path fill="#50698b" d="m15 29 5-2-2 12-4-5zm15-1 4 3-2 7-3-3zM8 43l3-9 2 1-3 10zm26-4 5 1-1 4-4 1z"/>
+  <path fill="#d39a76" d="m8 50 4-2 3 5-4 3zm27-1 4 1-2 5-4-2z"/>
+  <g transform="translate(8 -1) scale(.68)"><path fill="#955e46" d="M18 32h13v8l-6 5-7-5z"/>
   <path fill="#c88860" d="M10 16h28v6h2v7h-3v4h-3v4h-5v2h-9v-2h-5v-4h-3v-5H9v-7h1z"/>
   <path fill="#e4a97c" d="M14 16h20v4h2v9h-3v4h-4v2H19v-2h-3v-4h-2z"/>
   <path fill="#171819" d="M9 23V12h2V7h3v3h2V4h3v4h2V2h3v5h3V3h3v5h4V5h2v6h3v12h-3v-6h-4v-3H19v2h-5v3h-2v5z"/>
   <path fill="#443930" d="M14 12V9h2v3zm6-2V6h2v4zm7 1V8h3v3z"/>
   <path fill="#513629" d="M15 20h7v2h-7zm12 0h7v2h-7z"/><g class="eyes"><path fill="#ffe7c7" d="M16 23h6v2h-6zm11 0h6v2h-6z"/><path class="gaze" fill="#372a23" d="M18 23h3v2h-3zm11 0h3v2h-3z"/></g>
   <path fill="#b87554" d="M24 24h2v4h2v1h-5v-2h1z"/><path fill="#935d4b" d="M18 31h3v1h8v-1h3v2h-3v1h-8v-1h-3z"/><path class="grin" fill="#ffdfbb" d="M20 31h10v2H20z"/>
-  <path fill="#514942" d="M18 35h2v1h-2zm5 2h4v1h-4zm7-2h2v1h-2z"/><path fill="#46515b" d="m9 41 8-3 6 9-8-5-2 4zm30 0-7-3-6 9 8-5 2 4z"/></svg></button>`;
+  <path fill="#514942" d="M18 35h2v1h-2zm5 2h4v1h-4zm7-2h2v1h-2z"/></g></svg></button>`;
   const q=s=>ui.querySelector(s), panel=q("article"), pet=q("#pet"), input=q("form input"), form=q("form"), state=q("#state");
   let socket,timer,delay=1500,active=true;
   const send=form.querySelector("button"), motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -35,13 +42,22 @@
   q("#email").href=contact.href;
   q("#email").onclick=e=>{const link=document.querySelector('a[data-label="Contact"][href="#page8"]');if(link){e.preventDefault();show(false);link.click();document.querySelector(".page-contact input")?.focus({preventScroll:true})}};
   pet.onclick=()=>show(panel.hidden);q("#hide").onclick=()=>show(false);
+  let onlineUntil=0,typingUntil=0,waiting=false;
+  function indicators(){
+    if(socket?.readyState!==1)return;
+    const online=Date.now()<onlineUntil;
+    state.textContent=online?"JB is online":"JB is offline";
+    const message=online&&Date.now()<typingUntil?"JB is typing...":waiting?(online?"Waiting for JB to reply":"JB is offline. Use Email JB for follow-up."):"";
+    if(q("#activity").textContent!==message)q("#activity").textContent=message;
+  }
+  setInterval(indicators,1000);
   function connect(){
     if(!active)return;
-    socket=new WebSocket("wss://jbbo-pet-chat.expose-pinas.workers.dev/connect?v=2&page="+encodeURIComponent(location.pathname));
-    socket.onopen=()=>{delay=1500;state.textContent="Live chat connected";send.disabled=false};
-    socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.error){state.textContent=m.error;return}const p=document.createElement("p");p.textContent=(m.from==="Visitor"?"You: ":"JB: ")+m.text;
+    socket=new WebSocket("wss://jbbo-pet-chat.expose-pinas.workers.dev/connect?v=2&signals=1&page="+encodeURIComponent(location.pathname));
+    socket.onopen=()=>{delay=1500;indicators();send.disabled=false};
+    socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="presence"){onlineUntil=m.until;indicators();return}if(m.type==="typing"){typingUntil=m.until;indicators();return}if(m.error){q("#activity").textContent=m.error;return}waiting=m.from==="Visitor";typingUntil=0;indicators();const p=document.createElement("p");p.className=waiting?"mine":"";p.textContent=(m.from==="Visitor"?"You: ":"JB: ")+m.text;
       const log=q("#log");log.append(p);if(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(m.from==="JB Bo")show(true)};
-    socket.onclose=()=>{state.textContent="Chat unavailable. You can still email JB.";send.disabled=true;if(active){clearTimeout(timer);timer=setTimeout(connect,delay);delay=Math.min(delay*2,60000)}};
+    socket.onclose=()=>{onlineUntil=typingUntil=0;waiting=false;q("#activity").textContent="";state.textContent="Chat unavailable. You can still email JB.";send.disabled=true;if(active){clearTimeout(timer);timer=setTimeout(connect,delay);delay=Math.min(delay*2,60000)}};
   }
   form.onsubmit=e=>{e.preventDefault();if(!input.value.trim()||socket?.readyState!==1)return;socket.send(JSON.stringify({name:q("#visitor-name").value.trim(),text:input.value.trim()}));input.value=""};
   // Let the site's full-page keyboard navigation ignore chat typing.
