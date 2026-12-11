@@ -70,6 +70,10 @@ export class Lobby {
     if (typeof input==="string" && input.length<=5000 && input.trimStart().startsWith("{")) {
       try { data=JSON.parse(input); } catch {}
     }
+    if(data?.type==="mailAccepted"){
+      await this.ctx.storage.delete("mail:"+state.id);
+      return;
+    }
     if (state.named || (typeof data?.name==="string" && typeof data?.text==="string")) {
       name=data?.name;
       input=data?.text;
@@ -78,9 +82,13 @@ export class Lobby {
       s.send(JSON.stringify({error:"Please wait a moment or shorten your message."}));
       return;
     }
-    if (!state.last) await this.notifyStart(s.deserializeAttachment(),input.trim());
+    if (!state.last) {
+      const updated=s.deserializeAttachment();
+      if(await this.notifyStart(updated,input.trim(),data?.browserMail===true) && data?.browserMail===true)
+        s.send(JSON.stringify({type:"notifyStart",name:updated.name||"Anonymous visitor",text:input.trim(),session:state.id.slice(0,8)}));
+    }
   }
-  async notifyStart(state,firstMessage) {
+  async notifyStart(state,firstMessage,browserMail) {
     try {
       // Bound inbox volume even if a client repeatedly opens fresh sockets.
       const hour=Math.floor(Date.now()/3600000);
@@ -90,11 +98,14 @@ export class Lobby {
         if(count>=60)return false;
         await tx.put("email-window",{hour,count:count+1});
         const now=Date.now();
-        await tx.put("mail:"+state.id,{name:state.name||"Anonymous visitor",firstMessage,id:state.id,created:now,next:now,attempt:0});
-        if ((await tx.getAlarm())==null || (await tx.getAlarm())>now+1000) await tx.setAlarm(now+1000);
+        const next=now+(browserMail?60000:1000);
+        await tx.put("mail:"+state.id,{name:state.name||"Anonymous visitor",firstMessage,id:state.id,created:now,next,attempt:0});
+        const alarm=await tx.getAlarm();
+        if(alarm==null || alarm>next) await tx.setAlarm(next);
         return true;
       });
       if(!allowed){console.warn("Chat notification hourly limit reached");return}
+      return true;
     } catch(error) {console.error("Chat email enqueue failed",error.name);throw error}
   }
   async alarm() {
@@ -111,10 +122,6 @@ export class Lobby {
       let wait=Math.min(3600000,60000*2**Math.min(job.attempt,6));
       try {
       const consoleUrl="https://jbbo-pet-chat.expose-pinas.workers.dev/admin";
-      if(this.env.CHAT_MAIL && this.env.CHAT_MAIL_FROM){
-        await this.env.CHAT_MAIL.send({from:this.env.CHAT_MAIL_FROM,to:"jbo11.usa@gmail.com",subject:"New visitor chat on JB Bo",text:[job.name,job.firstMessage,"Reply: "+consoleUrl,"Session: "+job.id.slice(0,8)].join("\n\n")});
-        await store.delete(key);console.info("Cloudflare chat mail accepted");continue;
-      }
       const response=await fetch("https://formsubmit.co/ajax/jbo11.usa@gmail.com",{
         method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Referer:consoleUrl},
         body:JSON.stringify({_subject:"New visitor chat on JB Bo",_captcha:"false",Name:job.name,"First message":job.firstMessage,"Reply in operator console":consoleUrl,"Visitor session":job.id.slice(0,8)}),
