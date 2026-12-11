@@ -19,7 +19,7 @@ export default {
 };
 
 export class Lobby {
-  constructor(ctx) { this.ctx = ctx; }
+  constructor(ctx,env) { this.ctx = ctx; this.env=env; }
   async fetch(req) {
     const url = new URL(req.url);
     const peers = this.ctx.getWebSockets().filter(s => s.readyState === 1);
@@ -72,7 +72,6 @@ export class Lobby {
   }
   async notifyStart(state,firstMessage) {
     try {
-      const consoleUrl="https://jbbo-pet-chat.expose-pinas.workers.dev/admin";
       // Bound inbox volume even if a client repeatedly opens fresh sockets.
       const hour=Math.floor(Date.now()/3600000);
       const allowed=await this.ctx.storage.transaction(async tx=>{
@@ -80,17 +79,54 @@ export class Lobby {
         const count=old?.hour===hour?old.count:0;
         if(count>=60)return false;
         await tx.put("email-window",{hour,count:count+1});
+        const now=Date.now();
+        await tx.put("mail:"+state.id,{name:state.name||"Anonymous visitor",firstMessage,id:state.id,created:now,next:now,attempt:0});
+        if ((await tx.getAlarm())==null || (await tx.getAlarm())>now+1000) await tx.setAlarm(now+1000);
         return true;
       });
       if(!allowed){console.warn("Chat notification hourly limit reached");return}
+    } catch(error) {console.error("Chat email enqueue failed",error.name);throw error}
+  }
+  async alarm() {
+    const store=this.ctx.storage;
+    // Keep a recovery wakeup in case this execution is interrupted.
+    await store.setAlarm(Date.now()+60000);
+    const jobs=await store.list({prefix:"mail:"});
+    let next=Infinity, processed=0;
+    for(const [key,job] of jobs){
+      const now=Date.now();
+      if(now-job.created>=86400000){await store.delete(key);console.warn("Chat email expired");continue}
+      if(job.next>now || processed>=4){next=Math.min(next,Math.max(now+1000,job.next));continue}
+      processed++;
+      let wait=Math.min(3600000,60000*2**Math.min(job.attempt,6));
+      try {
+      const consoleUrl="https://jbbo-pet-chat.expose-pinas.workers.dev/admin";
       const response=await fetch("https://formsubmit.co/ajax/jbo11.usa@gmail.com",{
         method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Referer:consoleUrl},
-        body:JSON.stringify({_subject:"New visitor chat on JB Bo",_captcha:"false",Name:state.name||"Anonymous visitor","First message":firstMessage,"Reply in operator console":consoleUrl,"Visitor session":state.id.slice(0,8)}),
+        body:JSON.stringify({_subject:"New visitor chat on JB Bo",_captcha:"false",Name:job.name,"First message":job.firstMessage,"Reply in operator console":consoleUrl,"Visitor session":job.id.slice(0,8)}),
         signal:AbortSignal.timeout(10000)
       });
-      const result=await response.json();
-      if(!response.ok || String(result.success)!=="true")throw Error();
-    } catch {console.error("Chat email notification failed")}
+      const result=await response.json().catch(()=>null);
+      if(!response.ok || String(result?.success)!=="true") {
+        const reason=/activat|confirm/i.test(result?.message||"")?"activation":result?"rejected":"non-JSON";
+        console.error("Chat email rejected",response.status,reason);
+        const after=response.headers.get("retry-after");
+        if(after){const ms=/^\d+$/.test(after)?Number(after)*1000:Date.parse(after)-now;if(Number.isFinite(ms))wait=Math.max(wait,ms)}
+        if(response.status!==429 && response.status!==408 && response.status<500){await store.delete(key);continue}
+      } else {await store.delete(key);console.info("Chat email accepted");continue}
+      } catch(error){console.warn("Chat email transient failure",error.name)}
+      job.next=Math.min(job.created+86400000,now+wait);
+      job.attempt++;
+      await store.put(key,job);
+      next=Math.min(next,job.next);
+    }
+    // Include notifications enqueued while a network request was pending.
+    await store.transaction(async tx=>{
+      const pending=await tx.list({prefix:"mail:"});
+      if(!pending.size){await tx.deleteAlarm();return}
+      for(const job of pending.values())next=Math.min(next,job.next);
+      await tx.setAlarm(Math.max(Date.now()+1000,next));
+    });
   }
   webSocketClose(s,code){s.close(code===1000?1000:1001);}
 }
