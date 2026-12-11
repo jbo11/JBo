@@ -31,27 +31,50 @@
     pet.style.setProperty("--duration",Math.max(3,distance/38)+"s");
   }
   const dog=q("#dog");
-  let elapsed=0,previous=0;
+  const actions=["front","look","scratch","lie","belly","back"];
+  const between=(low,high)=>low+(high-low)*Math.random();
+  let position=0,direction=1,target=0,action="front",age=0,hold=1000,mirror=1,previous=0,lastPose="front";
+  function startWalk(){
+    if(position===0)direction=1;
+    if(position===1)direction=-1;
+    const edge=direction===1?1:0, distance=Math.abs(edge-position);
+    target=distance<0.38?edge:position+direction*between(0.18,Math.min(distance-0.12,0.48));
+    action="walk";age=0;
+  }
+  function stop(){
+    const choices=actions.filter(pose=>pose!==lastPose);
+    action=lastPose=choices[Math.floor(Math.random()*choices.length)];
+    age=0;hold=between(1500,action==="lie"||action==="belly"?3800:2600);
+    mirror=Math.random()<0.5?-1:1;
+  }
   function animate(now){
     const rest=motion.matches||!panel.hidden;
-    if(rest)elapsed=0;
-    else if(previous&&!document.hidden&&!pet.matches(":hover,:focus-visible"))elapsed+=Math.min(now-previous,60);
-    previous=now;
-    const leg=parseFloat(pet.style.getPropertyValue("--duration"))*1000||5000;
-    const pause=2000,half=leg+pause,clock=elapsed%(2*half),right=clock>=half;
-    const t=Math.max(0,Math.min(1,((clock%half)-pause)/leg));
-    const walk=!rest&&t>0&&t<1;
-    // Atlas order matches the supplied sheet, left to right and top to bottom.
-    const stride=Math.floor((clock%half)/145)%4, idle=clock%half;
-    const roll=!rest&&!walk&&right&&idle>350&&idle<1600;
-    let frame=1, lift=0, angle=0;
-    if(roll){frame=idle<560||idle>1400?5:7;angle=Math.sin(idle/65)*7}
-    else if(walk){frame=stride===1||stride===2?2:8;lift=[0,-1,-3,-1][stride];
-      if(t>.47&&t<.53)frame=0}
+    const dt=!previous||rest||document.hidden||pet.matches(":hover,:focus-visible")?0:Math.min(now-previous,60);
+    previous=now;age+=dt;
+    if(!rest&&action==="walk"){
+      const step=dt/(1000*(parseFloat(pet.style.getPropertyValue("--duration"))||5));
+      if(Math.abs(target-position)<=step){position=target;stop()}else position+=direction*step;
+    }else if(!rest&&age>=hold)startWalk();
+    let frame=1,lift=0,angle=0,flip=1;
+    if(!rest){
+      flip=mirror;
+      if(action==="walk"){
+        const stride=Math.floor(age/145)%4;
+        frame=[8,2,2,8][stride];lift=[0,-1,-3,-1][stride];flip=direction;
+      }else if(action==="look")frame=0;
+      else if(action==="back")frame=6;
+      else if(action==="lie")frame=age<240?5:4;
+      else if(action==="belly")frame=age<240||age>hold-240?5:7;
+      else if(action==="scratch"){
+        frame=0;
+        const beat=Math.sin(age/65);
+        if(age%850<560){angle=beat*6;lift=-Math.abs(beat)*2}
+      }
+    }
     dog.style.backgroundPosition=(frame*12.5)+"% 0";
-    dog.style.transform="translateY("+lift+"px) scaleX("+(walk&&(frame===0?!right:right)?-1:1)+") rotate("+angle+"deg)";
+    dog.style.transform="translateY("+lift+"px) scaleX("+flip+") rotate("+angle+"deg)";
     const dx=parseFloat(pet.style.getPropertyValue("--travel"))||0;
-    pet.style.transform="translateX("+dx*(right?1-t:t)+"px)";
+    pet.style.transform="translateX("+(rest?0:dx*position)+"px)";
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
