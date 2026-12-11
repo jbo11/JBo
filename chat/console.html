@@ -5,7 +5,7 @@
 #toast{position:fixed;right:16px;bottom:16px;z-index:5;max-width:min(360px,calc(100% - 32px));padding:12px 16px;background:#20352e;color:white;box-shadow:0 4px 20px #0003;border-radius:6px;text-align:left;overflow-wrap:anywhere}.top{flex-wrap:wrap;gap:8px}#alerts{margin-left:auto}
 </style>
 <header><span class="mark">JB</span><strong>Operator Inbox</strong><button id="logout" hidden>Disconnect</button></header>
-<main><form id="login"><h1>Operator sign in</h1><label for="key">Password</label><input id="key" type="password" autocomplete="current-password" required><button>Connect</button></form>
+<main><form id="login"><h1>Operator Sign In</h1><label for="key">Password</label><input id="key" type="password" autocomplete="current-password" required><button>Connect</button></form>
 <div id="panel" hidden><div class="top"><h1>Conversations</h1><button id="alerts" type="button">Enable desktop alerts</button><span id="statusLine"></span></div><div id="workspace"><aside><h2>Live visitors</h2><div id="people"></div></aside><section><h2 id="title">No conversation selected</h2><small id="page"></small><p id="empty"></p><ol id="thread" aria-label="Conversation history"></ol><form id="compose" hidden><label for="draft">Your reply</label><textarea id="draft" maxlength="800" required></textarea><div class="actions"><button id="send">Send reply</button></div></form></section></div></div><p id="notice" role="status"></p></main>
 <div aria-live="polite"><button id="toast" hidden></button></div>
 <script>
