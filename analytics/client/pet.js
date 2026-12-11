@@ -16,11 +16,18 @@
   header,footer,form{display:flex;align-items:center;gap:8px}header{justify-content:space-between}button:not(#pet){border:0;background:#e8efdf;color:#23321c;padding:8px;border-radius:4px}#log{max-height:24dvh;overflow:auto;overflow-wrap:anywhere}p{margin:10px 0;white-space:pre-wrap}a{color:#375728}input{min-width:0;width:100%;padding:7px}form,footer{margin-top:8px}small{display:block;color:#56614f}
   article{width:min(350px,calc(100vw - 32px));border:1px solid #c8d3ce;border-radius:8px;padding:18px;box-shadow:0 12px 42px #121c2638;background:#fafcfb}header{margin:-18px -18px 14px;padding:14px 18px;background:#243733;color:white}header strong{font-size:18px}header #hide{color:white;background:transparent;font-size:22px;padding:0 6px}#state{display:block;color:#cbdad6;font-size:12px}label{font-size:12px;font-weight:600;color:#505e58}input{border:1px solid #bdcbc3;background:white;border-radius:5px;padding:9px 10px;color:#202923}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #34816f;outline-offset:2px}#log{display:flex;flex-direction:column;gap:6px}#log:not(:empty){margin:12px 0}#log p{align-self:flex-start;margin:0;padding:8px 12px;background:#e3eee9;border-radius:8px;max-width:90%}#log p.mine{align-self:flex-end;background:#324b53;color:white}form button{background:#285e50!important;color:white!important}form button:disabled{opacity:.55}footer{justify-content:flex-end;font-size:13px}#activity{margin-top:8px}#activity:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#548c78;animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.25}}
   #pet{width:57px;height:103px;overflow:visible;border:none;background:transparent;box-shadow:none;filter:drop-shadow(0 2px 2px #1116)}@media(prefers-reduced-motion:reduce){#activity:not(:empty)::before{animation:none}}
+  #pet{transition:none;transform:none;animation:patrol var(--duration,5s) linear infinite alternate}
+  @keyframes patrol{from{transform:translateX(0)}to{transform:translateX(var(--travel,0px))}}
+  .leg{transform-box:fill-box;transform-origin:center top;animation:stride .52s ease-in-out infinite alternate}.rear{animation-direction:alternate-reverse}
+  @keyframes stride{from{transform:rotate(-10deg) translateY(-1px)}to{transform:rotate(10deg)}}
+  #pet:is(:hover,:focus-visible),#pet:is(:hover,:focus-visible) .leg{animation-play-state:paused}
+  article:not([hidden])~#pet,article:not([hidden])~#pet .leg{animation:none}
+  @media(prefers-reduced-motion:reduce){#pet,.leg{animation:none}}
   </style>
   <article hidden aria-label="Visitor chat"><header><div><strong>JB Bo</strong><small id="state"></small></div><button id="hide" aria-label="Dismiss chat" title="Dismiss chat">&times;</button></header><label for="visitor-name">Your name (optional)</label><input id="visitor-name" maxlength="48" autocomplete="given-name" placeholder="First name or nickname"><div id="log" role="log" aria-live="polite"></div><small id="activity" role="status"></small><form><input maxlength="360" aria-label="Your message" placeholder="Your message" required><button>Send</button></form><footer><a id="email">Email JB</a></footer></article>
   <button id="pet" aria-label="Open chat with JB Bo" aria-expanded="false" title="Chat with JB Bo"><svg viewBox="0 0 48 96" shape-rendering="crispEdges" aria-hidden="true">
-  <path fill="#161922" d="M11 55h26l-2 32-9 1-2-24-2 24-9 1z"/><path fill="#32343a" d="m14 59 7 1-4 24h-2zm13 0h6l-2 23h-2z"/>
-  <path fill="#eceae2" stroke="#5b6270" d="m13 87 9-1-1 7H9v-3zm13 0 9-1 5 5v2H27z"/>
+  <g class="leg rear"><path fill="#17191e" d="M24 55h13l-2 33H26z"/><path fill="#303339" d="M27 59h6l-2 23h-2z"/><path fill="#eceae2" stroke="#5b6270" d="m26 87 9-1 5 5v2H27z"/></g>
+  <g class="leg"><path fill="#202226" d="M11 55h14l-3 33-9 1z"/><path fill="#35373a" d="m14 59 7 1-4 24h-2z"/><path fill="#eceae2" stroke="#5b6270" d="m13 87 9-1-1 7H9v-3z"/></g>
   <path fill="#3c506c" stroke="#253244" d="m14 28 8-3h6l9 4 6 20-5 7-4-2 2 6-25 1 1-7-4 2-5-6 5-17z"/>
   <path fill="#e3eced" d="m19 29 5 3 5-4 1 33-12-1z"/><path fill="#ce733a" d="m20 35 4-2 2 4-5 2zm5 12 4 1-1 5-4-2zm-6 9 3-2 2 3-4 2z"/><path fill="#50698b" d="m15 29 5-2-2 12-4-5zm15-1 4 3-2 7-3-3zM8 43l3-9 2 1-3 10zm26-4 5 1-1 4-4 1z"/>
   <path fill="#d39a76" d="m8 50 4-2 3 5-4 3zm27-1 4 1-2 5-4-2z"/>
@@ -36,9 +43,18 @@
   let socket,timer,delay=1500,active=true;
   const send=form.querySelector("button"), motion=matchMedia("(prefers-reduced-motion: reduce)");
   function show(open){panel.hidden=!open;pet.setAttribute("aria-expanded",String(open));if(open){pet.style.removeProperty("--walk-x");pet.style.removeProperty("--walk-y")}else pet.focus()}
-  setInterval(()=>{if(!active||document.hidden||!panel.hidden||motion.matches||pet.matches(":hover,:focus"))return;
-    pet.style.setProperty("--walk-x",-Math.round(Math.random()*Math.min(innerWidth*.18,108))+"px");
-    pet.style.setProperty("--walk-y",-Math.round(Math.random()*38)+"px")},5200);
+  const nav=document.querySelector(".social-nav");
+  function alignWalk(){
+    const box=nav?.getBoundingClientRect();
+    const visible=box?.width>0;
+    host.style.right=visible?Math.max(8,innerWidth-box.right)+"px":"";
+    host.style.bottom=visible?Math.max(8,innerHeight-box.top+5)+"px":"";
+    const distance=Math.max(0,(visible?box.width:Math.min(180,innerWidth-32))-pet.offsetWidth);
+    pet.style.setProperty("--travel",-distance+"px");
+    pet.style.setProperty("--duration",Math.max(3,distance/38)+"s");
+  }
+  alignWalk();window.addEventListener("resize",alignWalk);
+  if(nav)new ResizeObserver(alignWalk).observe(nav);
   q("#email").href=contact.href;
   q("#email").onclick=e=>{const link=document.querySelector('a[data-label="Contact"][href="#page8"]');if(link){e.preventDefault();show(false);link.click();document.querySelector(".page-contact input")?.focus({preventScroll:true})}};
   pet.onclick=()=>show(panel.hidden);q("#hide").onclick=()=>show(false);
