@@ -53,15 +53,44 @@ export class Lobby {
     s.send(JSON.stringify(msg));
     return true;
   }
-  webSocketMessage(s,input) {
+  async webSocketMessage(s,input) {
     let name;
-    if (s.deserializeAttachment().named) {
-      let data;
-      try { data=typeof input==="string" && input.length<=5000 && JSON.parse(input); } catch {}
+    const state=s.deserializeAttachment();
+    let data;
+    if (typeof input==="string" && input.length<=5000 && input.trimStart().startsWith("{")) {
+      try { data=JSON.parse(input); } catch {}
+    }
+    if (state.named || (typeof data?.name==="string" && typeof data?.text==="string")) {
       name=data?.name;
       input=data?.text;
     }
-    if (!this.message(s,"Visitor",input,name)) s.send(JSON.stringify({error:"Please wait a moment or shorten your message."}));
+    if (!this.message(s,"Visitor",input,name)) {
+      s.send(JSON.stringify({error:"Please wait a moment or shorten your message."}));
+      return;
+    }
+    if (!state.last) await this.notifyStart(s.deserializeAttachment(),input.trim());
+  }
+  async notifyStart(state,firstMessage) {
+    try {
+      const consoleUrl="https://jbbo-pet-chat.expose-pinas.workers.dev/admin";
+      // Bound inbox volume even if a client repeatedly opens fresh sockets.
+      const hour=Math.floor(Date.now()/3600000);
+      const allowed=await this.ctx.storage.transaction(async tx=>{
+        const old=await tx.get("email-window");
+        const count=old?.hour===hour?old.count:0;
+        if(count>=60)return false;
+        await tx.put("email-window",{hour,count:count+1});
+        return true;
+      });
+      if(!allowed){console.warn("Chat notification hourly limit reached");return}
+      const response=await fetch("https://formsubmit.co/ajax/jbo11.usa@gmail.com",{
+        method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Referer:consoleUrl},
+        body:JSON.stringify({_subject:"New visitor chat on JB Bo",_captcha:"false",Name:state.name||"Anonymous visitor","First message":firstMessage,"Reply in operator console":consoleUrl,"Visitor session":state.id.slice(0,8)}),
+        signal:AbortSignal.timeout(10000)
+      });
+      const result=await response.json();
+      if(!response.ok || String(result.success)!=="true")throw Error();
+    } catch {console.error("Chat email notification failed")}
   }
   webSocketClose(s,code){s.close(code===1000?1000:1001);}
 }
