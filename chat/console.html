@@ -2,10 +2,12 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JB Bo | Operator inbox</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f7f8f6;color:#202922;font:15px/1.45 system-ui}header{background:#20352e;color:white;padding:14px max(18px,4%);display:flex;align-items:center;gap:12px}.mark{padding:7px;background:#d4eb98;color:#263629;font-weight:800;border-radius:5px}header strong{font-size:17px}header button{margin-left:auto}main{width:min(1120px,94%);margin:32px auto}h1,h2,p{margin:0}h1{font-size:28px}h2{font-size:18px}label,small,#statusLine{color:#506054;font-size:13px}button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:5px;padding:9px 14px;background:#315c48;color:white}button:disabled{opacity:.55}input,textarea{width:100%;border:1px solid #a6b5aa;border-radius:5px;padding:10px;background:white;color:#18261e}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #84ab4d;outline-offset:2px}#login{max-width:360px;margin:48px auto;display:grid;gap:12px}.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}#workspace{display:grid;grid-template-columns:minmax(205px,32%) 1fr;border-block:1px solid #cdd7ce;background:white;min-height:55vh}aside{background:#edf1ec;border-right:1px solid #ccd7ce;padding:16px}#people{display:grid;gap:3px;max-height:58vh;overflow:auto}.visitor{display:grid;width:100%;text-align:left;background:transparent;color:#263229;border-radius:4px;padding:10px}.visitor[aria-pressed=true]{background:white;box-shadow:inset 3px 0 #638236}.visitor small,.visitor b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.visitor[data-new=true] b:before{content:"";display:inline-block;width:8px;height:8px;background:#aa571e;border-radius:50%;margin-right:6px}section{min-width:0;padding:20px;display:flex;flex-direction:column}#thread{list-style:none;overflow:auto;min-height:100px;height:34vh;padding:0;display:flex;flex-direction:column;gap:9px}li{max-width:85%;align-self:flex-start;background:#eef2ed;padding:9px 13px;border-radius:7px;overflow-wrap:anywhere;white-space:pre-wrap}li.mine{align-self:flex-end;background:#deebe9}li small{display:block;margin-bottom:3px}.actions{display:flex;justify-content:flex-end}textarea{resize:vertical;min-height:60px}#notice{color:#913e21}#empty{margin:14px 0;color:#59685e}@media(max-width:640px){main{margin:16px auto}#workspace{grid-template-columns:1fr}aside{border:0;border-bottom:1px solid #cdd7ce;padding:10px}#people{max-height:135px}section{padding:14px}#thread{height:28vh}}
+#toast{position:fixed;right:16px;bottom:16px;z-index:5;max-width:min(360px,calc(100% - 32px));padding:12px 16px;background:#20352e;color:white;box-shadow:0 4px 20px #0003;border-radius:6px;text-align:left;overflow-wrap:anywhere}.top{flex-wrap:wrap;gap:8px}#alerts{margin-left:auto}
 </style>
 <header><span class="mark">JB</span><strong>Operator inbox</strong><button id="logout" hidden>Disconnect</button></header>
 <main><form id="login"><h1>Operator sign in</h1><label for="key">Operator key</label><input id="key" type="password" autocomplete="current-password" required><button>Connect</button></form>
-<div id="panel" hidden><div class="top"><h1>Conversations</h1><span id="statusLine"></span></div><div id="workspace"><aside><h2>Live visitors</h2><div id="people"></div></aside><section><h2 id="title">No conversation selected</h2><small id="page"></small><p id="empty"></p><ol id="thread" aria-label="Conversation history"></ol><form id="compose" hidden><label for="draft">Your reply</label><textarea id="draft" maxlength="800" required></textarea><div class="actions"><button id="send">Send reply</button></div></form></section></div></div><p id="notice" role="status"></p></main>
+<div id="panel" hidden><div class="top"><h1>Conversations</h1><button id="alerts" type="button">Enable desktop alerts</button><span id="statusLine"></span></div><div id="workspace"><aside><h2>Live visitors</h2><div id="people"></div></aside><section><h2 id="title">No conversation selected</h2><small id="page"></small><p id="empty"></p><ol id="thread" aria-label="Conversation history"></ol><form id="compose" hidden><label for="draft">Your reply</label><textarea id="draft" maxlength="800" required></textarea><div class="actions"><button id="send">Send reply</button></div></form></section></div></div><p id="notice" role="status"></p></main>
+<div aria-live="polite"><button id="toast" hidden></button></div>
 <script>
 const el=id=>document.getElementById(id);let token="",rows=[],selected="",timer,version="",typingAt=0;
 const drafts=new Map(),seen=new Map(),clock=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
@@ -25,7 +27,30 @@ function render(){
  const thread=el("thread"),stick=!version||thread.scrollHeight-thread.scrollTop-thread.clientHeight<45;version=key;
  thread.replaceChildren(...(row?.messages||[]).map(m=>{const li=document.createElement("li"),meta=document.createElement("small");const mine=m.from==="JB Bo";if(mine)li.className="mine";meta.textContent=(mine?"You":name(row))+" · "+clock.format(m.time);li.append(meta,document.createTextNode(m.text));return li}));if(stick)thread.scrollTop=thread.scrollHeight;
 }
-async function refresh(){rows=await api();if(selected&&!rows.some(r=>r.id===selected)){selected="";el("draft").value="";version=""}for(const id of drafts.keys())if(!rows.some(r=>r.id===id))drafts.delete(id);for(const id of seen.keys())if(!rows.some(r=>r.id===id))seen.delete(id);render()}
+let initialized=false,toastTimer,request=0,applied=0;
+const notified=new Map();
+const alerts=el("alerts");
+function permissionUI(){
+ const p=window.Notification?.permission;
+ alerts.textContent=p==="granted"?"Desktop alerts enabled":p==="denied"?"Desktop alerts blocked":p?"Enable desktop alerts":"Desktop alerts unavailable";
+ alerts.disabled=p!=="default";
+ alerts.title=p==="denied"?"Allow notifications in this site's browser settings.":"Show new visitor messages outside this tab";
+}
+permissionUI();
+alerts.onclick=async()=>{try{await Notification.requestPermission()}finally{permissionUI()}};
+function announce(row){
+ const title="New message from "+name(row);
+ const open=()=>{window.focus();if(rows.some(r=>r.id===row.id)){choose(row.id);el("draft").focus()}el("toast").hidden=true};
+ const toast=el("toast");toast.textContent=title+" · Open chat";toast.onclick=open;toast.hidden=false;
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,10000);
+ if(window.Notification?.permission==="granted"){
+   try{const note=new Notification(title,{body:"Open the operator inbox to reply.",tag:"jb-chat-"+row.id});note.onclick=()=>{note.close();open()}}catch{}
+ }
+}
+async function refresh(){const seq=++request,result=await api();if(seq<applied)return;applied=seq;rows=result;
+ for(const row of rows){const last=row.last||0;if(initialized&&last>(notified.get(row.id)||0))announce(row);notified.set(row.id,last)}
+ initialized=true;for(const id of notified.keys())if(!rows.some(r=>r.id===id))notified.delete(id);
+ if(selected&&!rows.some(r=>r.id===selected)){selected="";el("draft").value="";version=""}for(const id of drafts.keys())if(!rows.some(r=>r.id===id))drafts.delete(id);for(const id of seen.keys())if(!rows.some(r=>r.id===id))seen.delete(id);render()}
 async function poll(){try{await refresh();el("notice").textContent=""}catch(e){el("notice").textContent=e.message}timer=setTimeout(poll,3000)}
 el("login").onsubmit=async e=>{e.preventDefault();token=el("key").value;try{await refresh();el("key").value="";el("login").hidden=true;el("panel").hidden=false;el("logout").hidden=false;el("notice").textContent="";clearTimeout(timer);timer=setTimeout(poll,3000)}catch(e){el("notice").textContent=e.message}};
 el("logout").onclick=()=>location.reload();
