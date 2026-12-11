@@ -27,7 +27,7 @@ export class Lobby {
       if (peers.length >= 300) return fail(503);
       const {0:client,1:socket} = new WebSocketPair();
       this.ctx.acceptWebSocket(socket);
-      socket.serializeAttachment({id:crypto.randomUUID(), page:url.searchParams.get("page")?.slice(0,120) || "/", messages:[], last:0});
+      socket.serializeAttachment({id:crypto.randomUUID(), named:url.searchParams.get("v")==="2", page:url.searchParams.get("page")?.slice(0,120) || "/", messages:[], last:0});
       return new Response(null,{status:101,webSocket:client});
     }
     if (req.method === "GET") return Response.json(peers.map(s=>s.deserializeAttachment()),{headers:{"Cache-Control":"no-store"}});
@@ -37,12 +37,15 @@ export class Lobby {
     if (!peer) return fail(410);
     return this.message(peer,"JB Bo",data.text) ? Response.json({ok:true}) : fail(400);
   }
-  message(s,from,input) {
+  message(s,from,input,name) {
     if (typeof input !== "string" || !input.trim() || input.length>800 || new TextEncoder().encode(JSON.stringify(input)).length>1500) return false;
     const state = s.deserializeAttachment();
     const msg = {from,text:input.trim(),time:Date.now()};
     if (from === "Visitor" && msg.time-state.last<1000) return false;
-    if (from === "Visitor") state.last=msg.time;
+    if (from === "Visitor") {
+      state.last=msg.time;
+      if (typeof name === "string") state.name=name.replace(/[\p{Cc}\p{Cf}]/gu,"").trim().slice(0,48);
+    }
     state.messages.push(msg);
     // Socket attachments are limited to 2048 bytes, including UTF-8 text.
     while (state.messages.length && new TextEncoder().encode(JSON.stringify(state)).length>1950) state.messages.shift();
@@ -51,7 +54,14 @@ export class Lobby {
     return true;
   }
   webSocketMessage(s,input) {
-    if (!this.message(s,"Visitor",input)) s.send(JSON.stringify({error:"Please wait a moment or shorten your message."}));
+    let name;
+    if (s.deserializeAttachment().named) {
+      let data;
+      try { data=typeof input==="string" && input.length<=5000 && JSON.parse(input); } catch {}
+      name=data?.name;
+      input=data?.text;
+    }
+    if (!this.message(s,"Visitor",input,name)) s.send(JSON.stringify({error:"Please wait a moment or shorten your message."}));
   }
   webSocketClose(s,code){s.close(code===1000?1000:1001);}
 }
