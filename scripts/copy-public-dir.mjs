@@ -5,6 +5,7 @@ const root = process.cwd();
 const dist = path.join(root, "dist");
 
 const copies = [
+  ["chat/console.html", "admin/index.html"],
   ["public", "public"],
   ["style.css", "style.css"],
   ["script.js", "script.js"],

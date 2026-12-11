@@ -1,12 +1,10 @@
-import consoleHtml from "./console.html";
-
 const sites = new Set(["https://jbbo.pages.dev", "https://jbo11.github.io"]);
 const fail = (status) => new Response(null, {status});
 export default {
   async fetch(req, env) {
     const {origin, pathname} = new URL(req.url);
     if (pathname === "/admin" && req.method === "GET") {
-      return new Response(consoleHtml, {headers: {"Content-Type":"text/html;charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer"}});
+      return Response.redirect("https://jbbo.pages.dev/admin",302);
     }
     if (pathname === "/connect") {
       if (!sites.has(req.headers.get("Origin")) || req.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail(403);
@@ -121,7 +119,7 @@ export class Lobby {
       processed++;
       let wait=Math.min(3600000,60000*2**Math.min(job.attempt,6));
       try {
-      const consoleUrl="https://jbbo-pet-chat.expose-pinas.workers.dev/admin";
+      const consoleUrl="https://jbbo.pages.dev/admin";
       const response=await fetch("https://formsubmit.co/ajax/jbo11.usa@gmail.com",{
         method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Referer:consoleUrl},
         body:JSON.stringify({_subject:"New visitor chat on JB Bo",_captcha:"false",Name:job.name,"First message":job.firstMessage,"Reply in operator console":consoleUrl,"Visitor session":job.id.slice(0,8)}),
