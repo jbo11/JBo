@@ -12,7 +12,7 @@ export async function onRequest({request, env}) {
   if (!crypto.subtle.timingSafeEqual(a,b)) return deny(401);
   const upstream = "https://jbbo-pet-chat.expose-pinas.workers.dev";
   const response = await fetch(upstream+"/operator", {
-    method, redirect:"error",
+    method, redirect:"manual",
     headers:{Authorization:"Bearer "+env.CHAT_OPERATOR_KEY,Origin:upstream,"Content-Type":"application/json"},
     body:method==="POST"?request.body:undefined
   });
