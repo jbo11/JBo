@@ -112,7 +112,7 @@
   window.addEventListener(
     "wheel",
     (event) => {
-      if (!isDesktop()) {
+      if (!isDesktop() || document.querySelector(".gallery-modal.is-open")) {
         return;
       }
       /*
@@ -183,7 +183,7 @@
   document.addEventListener(
     "keydown",
     (event) => {
-      if (!isDesktop()) {
+      if (!isDesktop() || document.querySelector(".gallery-modal.is-open")) {
         return;
       }
       const tag =
@@ -346,7 +346,7 @@
   window.addEventListener(
     "touchstart",
     (event) => {
-      if (!isDesktop()) {
+      if (!isDesktop() || document.querySelector(".gallery-modal.is-open")) {
         return;
       }
       touchStartY =
@@ -2127,30 +2127,8 @@ class Sketch {
       return;
     }
 
-    /*
-     * Bind events once so they can also be removed later
-     * if needed.
-     */
-    this.boundResize =
-      this.onResize.bind(this);
-
-    this.boundWheel =
-      this.onWheel.bind(this);
-
-    this.boundClick =
-      this.onClick.bind(this);
-
-    this.boundMousemove =
-      this.onMousemove.bind(this);
-
-    this.boundMouseleave =
-      this.onMouseleave.bind(this);
-
-    this.boundTouchstart =
-      this.onTouchstart.bind(this);
-
-    this.boundTouchmove =
-      this.onTouchmove.bind(this);
+    this.modal = root.closest(".gallery-modal");
+    this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     this.setupCanvas();
 
@@ -2209,46 +2187,15 @@ class Sketch {
      ======================================================== */
 
   setupEvents() {
-    window.addEventListener(
-      "resize",
-      this.boundResize,
-      { passive: true }
-    );
-
-    this.root.addEventListener(
-      "wheel",
-      this.boundWheel,
-      { passive: true }
-    );
-
-    this.root.addEventListener(
-      "click",
-      this.boundClick
-    );
-
-    this.root.addEventListener(
-      "mousemove",
-      this.boundMousemove,
-      { passive: true }
-    );
-
-    this.root.addEventListener(
-      "mouseleave",
-      this.boundMouseleave,
-      { passive: true }
-    );
-
-    this.root.addEventListener(
-      "touchstart",
-      this.boundTouchstart,
-      { passive: true }
-    );
-
-    this.root.addEventListener(
-      "touchmove",
-      this.boundTouchmove,
-      { passive: true }
-    );
+    window.addEventListener("resize", () => this.onResize());
+    this.root.addEventListener("wheel", e => this.onWheel(e), { passive: false });
+    this.canvas.addEventListener("pointerdown", e => this.startDrag(e));
+    this.canvas.addEventListener("pointermove", e => this.moveDrag(e));
+    this.canvas.addEventListener("pointerup", e => this.endDrag(e));
+    this.canvas.addEventListener("lostpointercapture", e => {
+      if (this.drag?.id === e.pointerId) this.drag = null;
+    });
+    window.addEventListener("keydown", e => this.onArrow(e));
   }
 
   /* ========================================================
@@ -2293,23 +2240,9 @@ class Sketch {
         y: 0
       },
 
-      fing: {
-        start: {
-          x: null,
-          y: null
-        },
-
-        move: {
-          x: null,
-          y: null
-        },
-
-        previous: {
-          x: null,
-          y: null
-        }
-      }
     };
+    this.drag = null;
+    this.glide = null;
 
     this.G = new Glitch(
       this.ctx,
@@ -2416,138 +2349,93 @@ class Sketch {
     };
   }
 
-  onMousemove(e) {
-    const point =
-      this.getPointerPosition(
-        e.clientX,
-        e.clientY
-      );
-
-    this.touchInfos.mouse.x =
-      point.x;
-
-    this.touchInfos.mouse.y =
-      point.y;
+  // On the visible hemisphere, x decreases and y increases with angle.
+  pan(dx, dy) {
+    this.touchInfos.delta.x -= dx / this.radius;
+    this.touchInfos.delta.y += dy / this.radius;
   }
 
-  onMouseleave() {
-    this.root.style.cursor =
-      "default";
+  startDrag(e) {
+    if (!e.isPrimary || e.button !== 0 || this.drag) return;
+    this.canvas.setPointerCapture(e.pointerId);
+    this.glide = null;
+    this.drag = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp,
+      moved: false, vx: 0, vy: 0
+    };
   }
 
-  /* ========================================================
-     WHEEL
-     ======================================================== */
+  moveDrag(e) {
+    if (!e.isPrimary) return;
+    this.touchInfos.mouse = this.getPointerPosition(e.clientX, e.clientY);
+    const drag = this.drag;
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+    drag.moved = true;
+    if (this.isDisplayed) return;
+
+    this.pan(dx, dy);
+    const dt = Math.max(8, e.timeStamp - drag.time);
+    drag.vx = 0.5 * (drag.vx + dx / dt);
+    drag.vy = 0.5 * (drag.vy + dy / dt);
+    drag.time = e.timeStamp;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  }
+
+  endDrag(e) {
+    const drag = this.drag;
+    if (drag?.id !== e.pointerId) return;
+    this.drag = null;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) {
+      this.onClick(e);
+    } else if (!this.isDisplayed && !this.reduceMotion.matches && e.timeStamp - drag.time < 80) {
+      const scale = 1 / Math.max(1, Math.hypot(drag.vx, drag.vy));
+      this.glide = { x: drag.vx * scale, y: drag.vy * scale, time: performance.now() };
+    }
+  }
+
+  advanceGlide(t) {
+    const v = this.glide;
+    if (!v || t <= v.time) return;
+    const decay = Math.exp(-(t - v.time) / 140);
+    const distance = 140 * (1 - decay);
+    this.pan(v.x * distance, v.y * distance);
+    v.time = t;
+    v.x *= decay;
+    v.y *= decay;
+    if (Math.hypot(v.x, v.y) < 0.02) this.glide = null;
+  }
 
   onWheel(e) {
-    /*
-     * Normal page scrolling still works.
-     * We're only reading wheel movement.
-     */
-    this.touchInfos.delta.x +=
-      e.deltaX * 0.0005;
-
-    this.touchInfos.delta.y +=
-      e.deltaY * 0.0005;
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    if (this.isDisplayed || this.drag) return;
+    this.glide = null;
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.height : 1;
+    // Some browsers already convert Shift+wheel into deltaX.
+    const horizontal = e.shiftKey && !e.deltaX;
+    const dx = horizontal ? e.deltaY : e.deltaX;
+    const dy = horizontal ? 0 : e.deltaY;
+    this.pan(-dx * unit * 0.6, -dy * unit * 0.6);
   }
 
-  /* ========================================================
-     TOUCH
-     ======================================================== */
-
-  onTouchstart(e) {
-    if (
-      !e.targetTouches ||
-      !e.targetTouches.length
-    ) {
-      return;
-    }
-
-    const touch =
-      e.targetTouches[0];
-
-    const point =
-      this.getPointerPosition(
-        touch.clientX,
-        touch.clientY
-      );
-
-    this.touchInfos.mouse.x =
-      point.x;
-
-    this.touchInfos.mouse.y =
-      point.y;
-
-    this.touchInfos.fing.start.x =
-      touch.clientX;
-
-    this.touchInfos.fing.start.y =
-      touch.clientY;
-
-    this.touchInfos.fing.previous.x =
-      touch.clientX;
-
-    this.touchInfos.fing.previous.y =
-      touch.clientY;
+  onArrow(e) {
+    if (!this.modal.classList.contains("is-open") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const directions = {
+      ArrowLeft: [1, 0], ArrowRight: [-1, 0],
+      ArrowUp: [0, 1], ArrowDown: [0, -1]
+    };
+    if (!Object.hasOwn(directions, e.key)) return;
+    e.preventDefault();
+    if (this.isDisplayed || this.drag) return;
+    this.glide = null;
+    const [x, y] = directions[e.key];
+    const step = 2 * Math.PI * this.radius / this.numberOfShape;
+    this.pan(x * step, y * step);
   }
-
-  onTouchmove(e) {
-    if (
-      !e.targetTouches ||
-      !e.targetTouches.length
-    ) {
-      return;
-    }
-
-    const touch =
-      e.targetTouches[0];
-
-    const point =
-      this.getPointerPosition(
-        touch.clientX,
-        touch.clientY
-      );
-
-    this.touchInfos.mouse.x =
-      point.x;
-
-    this.touchInfos.mouse.y =
-      point.y;
-
-    const previousX =
-      this.touchInfos.fing
-        .previous.x ??
-      touch.clientX;
-
-    const previousY =
-      this.touchInfos.fing
-        .previous.y ??
-      touch.clientY;
-
-    const deltaX =
-      previousX -
-      touch.clientX;
-
-    const deltaY =
-      previousY -
-      touch.clientY;
-
-    this.touchInfos.delta.x +=
-      deltaX * 0.003;
-
-    this.touchInfos.delta.y +=
-      deltaY * 0.003;
-
-    this.touchInfos.fing.previous.x =
-      touch.clientX;
-
-    this.touchInfos.fing.previous.y =
-      touch.clientY;
-  }
-
-  /* ========================================================
-     CLICK
-     ======================================================== */
 
   onClick(e) {
     /*
@@ -3127,8 +3015,7 @@ class Sketch {
   resetParams() {
     this.hover = false;
 
-    this.root.style.cursor =
-      "default";
+    this.root.style.cursor = this.drag ? "grabbing" : "grab";
   }
 
   /* ========================================================
@@ -3137,6 +3024,7 @@ class Sketch {
 
   render(t) {
     this.resetParams();
+    this.advanceGlide(t);
 
     /*
      * Clear canvas.
@@ -3177,15 +3065,13 @@ class Sketch {
 
       if (
         this.hasHover &&
+        !this.drag &&
         this.isHovered(
           shape,
           this.touchInfos.mouse.x,
           this.touchInfos.mouse.y
         )
       ) {
-        this.root.style.cursor =
-          "zoom-in";
-
         this.hover = true;
 
         hoveredIndex = i;

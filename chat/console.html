@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JB Bo | Live visitors</title>
+<style>*{box-sizing:border-box}body{font:16px system-ui;color:#202421;background:#f7f8f5;max-width:50rem;margin:auto;padding:2rem 1rem}input,textarea,button,select{font:inherit;padding:.65rem;max-width:100%}button{cursor:pointer}form,p{margin:1rem 0}textarea,select{width:100%}li{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0}</style>
+<h1>Live visitors</h1><form id="login"><label>Operator key <input id="key" type="password" autocomplete="current-password" required></label> <button>Connect</button></form>
+<section hidden id="panel"><label>Visitor <select id="people"></select></label><ol id="historyList"></ol><form id="compose"><label>Message<textarea id="draft" maxlength="800" required></textarea></label><button>Send message</button></form><button id="logout">Disconnect</button></section><p role="status" id="statusLine"></p>
+<script>
+const el=id=>document.getElementById(id);let token="",timer,rows=[];
+async function api(data){const r=await fetch("/operator",{method:data?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined,cache:"no-store"});if(!r.ok)throw Error(r.status===401?"Invalid operator key.":r.status===410?"Visitor has left.":"Request failed.");return r.json()}
+function render(){const row=rows.find(r=>r.id===el("people").value);el("historyList").replaceChildren(...(row?.messages||[]).map(m=>{const li=document.createElement("li");li.textContent=m.from+": "+m.text;return li}));el("compose").hidden=!row}
+async function refresh(){const key=token;const result=await api();if(key!==token)return;rows=result;const old=el("people").value;el("people").replaceChildren(...rows.map(r=>new Option(r.id.slice(0,8)+" | "+r.page,r.id)));if(rows.some(r=>r.id===old))el("people").value=old;else if(old){el("people").selectedIndex=-1;el("draft").value=""}render();el("statusLine").textContent=rows.length+" connected"}
+el("login").onsubmit=async e=>{e.preventDefault();token=el("key").value;try{await refresh();el("key").value="";el("login").hidden=true;el("panel").hidden=false;clearInterval(timer);timer=setInterval(()=>refresh().catch(e=>el("statusLine").textContent=e.message),3000)}catch(e){el("statusLine").textContent=e.message}};
+el("people").onchange=()=>{el("draft").value="";render()};el("logout").onclick=()=>location.reload();
+el("compose").onsubmit=async e=>{e.preventDefault();const id=el("people").value;if(!id)return;try{await api({id,text:el("draft").value});el("draft").value="";await refresh()}catch(e){el("statusLine").textContent=e.message}};
+</script></html>
