@@ -5,6 +5,7 @@
   const skin=/(?:^|\/)tech(?:\/|$)/.test(location.pathname)?"robot":"chewy";
   const host = document.createElement("div");
   host.id = "jb-chat-pet";
+  host.dataset.skin = skin;
   document.body.append(host);
   const ui = host.attachShadow({mode:"open"});
   ui.innerHTML = `<style>
@@ -16,6 +17,7 @@
   #pet{display:block;float:right;width:72px;height:60px;padding:0;border:0;background:transparent;filter:drop-shadow(0 2px 2px #1116)}
   #dog{display:block;width:100%;height:100%;background-image:url("${new URL(skins[skin],document.currentScript.src).href}");background-size:900% 100%;background-repeat:no-repeat;background-position:12.5% 0;image-rendering:pixelated;transform-origin:50% 98%}
   #pet{position:relative}#pet::after{content:"Hi, I'm Chewy!";position:absolute;right:0;bottom:100%;padding:5px 9px;border-radius:5px;background:#24322c;color:white;font:13px/1.4 system-ui;white-space:nowrap;pointer-events:none;opacity:0}
+  :host([data-skin="chewy"]) #dog{filter:saturate(.17) brightness(.83) contrast(.96)}
   #pet[aria-expanded="false"]:is(:hover,:focus-visible)::after{opacity:1}
   @media(prefers-reduced-motion:reduce){#activity:not(:empty)::before{animation:none}}
   </style>
