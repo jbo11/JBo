@@ -1,6 +1,6 @@
 (() => {
   const contact = new URL("../../index.html#page8", document.currentScript.src);
-  const skins={chewy:"chewy.svg",robot:"robo-chewy.svg",corgi:"corgi.png"};
+  const skins={chewy:"chewy.webp",robot:"robo-chewy.webp",corgi:"corgi.png"};
   // Keep the original sprite compatible with the shared nine-pose animator.
   const skin=/(?:^|\/)tech(?:\/|$)/.test(location.pathname)?"robot":"chewy";
   const host = document.createElement("div");
