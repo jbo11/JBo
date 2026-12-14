@@ -1,5 +1,8 @@
 (() => {
   const contact = new URL("../../index.html#page8", document.currentScript.src);
+  const skins={chewy:"chewy.svg",robot:"robo-chewy.svg",corgi:"corgi.png"};
+  // Keep the original sprite compatible with the shared nine-pose animator.
+  const skin=/(?:^|\/)tech(?:\/|$)/.test(location.pathname)?"robot":"chewy";
   const host = document.createElement("div");
   host.id = "jb-chat-pet";
   document.body.append(host);
@@ -11,11 +14,13 @@
   header,footer,form{display:flex;align-items:center;gap:8px}header{justify-content:space-between}button:not(#pet){border:0;background:#e8efdf;color:#23321c;padding:8px;border-radius:4px}#log{max-height:24dvh;overflow:auto;overflow-wrap:anywhere}p{margin:10px 0;white-space:pre-wrap}a{color:#375728}input{min-width:0;width:100%;padding:7px}form,footer{margin-top:8px}small{display:block;color:#56614f}
   article{width:min(350px,calc(100vw - 32px));border:1px solid #c8d3ce;border-radius:8px;padding:18px;box-shadow:0 12px 42px #121c2638;background:#fafcfb}header{margin:-18px -18px 14px;padding:14px 18px;background:var(--accent,#80a655);color:var(--ink,#111)}header strong{font-size:18px}header #hide{color:inherit;background:transparent;font-size:22px;padding:0 6px}#state{display:block;color:inherit;font-size:12px}label{font-size:12px;font-weight:600;color:#505e58}input{border:1px solid #bdcbc3;background:white;border-radius:5px;padding:9px 10px;color:#202923}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #34816f;outline-offset:2px}#log{display:flex;flex-direction:column;gap:6px}#log:not(:empty){margin:12px 0}#log p{align-self:flex-start;margin:0;padding:8px 12px;background:#e3eee9;border-radius:8px;max-width:90%}#log p.mine{align-self:flex-end;background:#324b53;color:white}form button{background:var(--accent,#80a655);color:var(--ink,#111)}form button:disabled{opacity:.55}footer{justify-content:flex-end;font-size:13px}#activity{margin-top:8px}#activity:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#548c78;animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.25}}
   #pet{display:block;float:right;width:72px;height:60px;padding:0;border:0;background:transparent;filter:drop-shadow(0 2px 2px #1116)}
-  #dog{display:block;width:100%;height:100%;background-image:url("${new URL("corgi.png",document.currentScript.src).href}");background-size:900% 100%;background-repeat:no-repeat;background-position:12.5% 0;image-rendering:pixelated;transform-origin:50% 98%}
+  #dog{display:block;width:100%;height:100%;background-image:url("${new URL(skins[skin],document.currentScript.src).href}");background-size:900% 100%;background-repeat:no-repeat;background-position:12.5% 0;image-rendering:pixelated;transform-origin:50% 98%}
+  #pet{position:relative}#pet::after{content:"Hi, I'm Chewy!";position:absolute;right:0;bottom:100%;padding:5px 9px;border-radius:5px;background:#24322c;color:white;font:13px/1.4 system-ui;white-space:nowrap;pointer-events:none;opacity:0}
+  #pet[aria-expanded="false"]:is(:hover,:focus-visible)::after{opacity:1}
   @media(prefers-reduced-motion:reduce){#activity:not(:empty)::before{animation:none}}
   </style>
   <article hidden aria-label="Visitor chat"><header><div><strong>JB Bo</strong><small id="state"></small></div><button id="hide" aria-label="Dismiss chat" title="Dismiss chat">&times;</button></header><label for="visitor-name">Your name (optional)</label><input id="visitor-name" maxlength="48" autocomplete="given-name" placeholder="First name or nickname"><div id="log" role="log" aria-live="polite"></div><small id="activity" role="status"></small><form><input maxlength="360" aria-label="Your message" placeholder="Your message" required><button>Send</button></form><footer><a id="email">Email JB</a></footer></article>
-  <button id="pet" aria-label="Open chat with JB Bo" aria-expanded="false" title="Chat with JB Bo"><span id="dog" aria-hidden="true"></span></button>`;
+  <button id="pet" aria-label="Hi, I'm Chewy! Open chat with JB Bo" aria-expanded="false"><span id="dog" aria-hidden="true"></span></button>`;
   const q=s=>ui.querySelector(s), panel=q("article"), pet=q("#pet"), input=q("form input"), form=q("form"), state=q("#state");
   let socket,timer,delay=1500,active=true;
   const send=form.querySelector("button"), motion=matchMedia("(prefers-reduced-motion: reduce)");
